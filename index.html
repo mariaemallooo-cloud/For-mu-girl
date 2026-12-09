@@ -1,65 +1,33 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Flower Bouquet</title>
+  <title>For My Girl 💐</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 35%, #191522 0%, #09080d 72%, #050507 100%);
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #241c24 0%, #110d12 65%, #070508 100%);
       touch-action: none;
       font-family: system-ui, -apple-system, sans-serif;
     }
-
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-    }
-
-    canvas:active {
-      cursor: grabbing;
-    }
-
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas:active { cursor: grabbing; }
     .hint {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: rgba(255, 245, 250, 0.55);
-      font-size: 12px;
-      letter-spacing: 0.3px;
-      pointer-events: none;
-      user-select: none;
-      text-align: center;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.04);
-      backdrop-filter: blur(6px);
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      color: rgba(255, 240, 246, 0.55); font-size: 12px; letter-spacing: 0.3px;
+      pointer-events: none; user-select: none; padding: 6px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
-  <div class="hint">اسحب للتدوير • قرّب أو بعّد بإصبعين</div>
+  <div class="hint">اسحب للتدوير • قرّب بإصبعين للتفاصيل</div>
 
   <script type="importmap">
     {
@@ -74,114 +42,421 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    const BOUQUET_THEME = {
-      wrapOuter: '#fff7f9',
-      wrapInner: '#f7dce5',
-      wrapTrim: '#ebd1dc',
-      ribbonMain: '#d46a92',
-      ribbonAccent: '#b88be6',
-      stemColor: '#3d6e4c',
-      leafColor: '#4c825c',
-      foliageTip: '#7aa884',
-      flowers: [
-        // ورد بينك متوسط وغامق ناعم
-        { count: 11, petal: '#ff7aa2', inner: '#ff9ebb', center: '#ffd6e4', scale: 1.02, type: 'rose' },
-        { count: 9,  petal: '#f49ac2', inner: '#fbc4dc', center: '#fff0f6', scale: 0.94, type: 'peony' },
-        // ورد بنفسجي ولافندر
-        { count: 10, petal: '#b388eb', inner: '#cdb4ff', center: '#f3e8ff', scale: 0.98, type: 'rose' },
-        { count: 8,  petal: '#9366cc', inner: '#b892e8', center: '#e9d8fd', scale: 0.90, type: 'peony' },
-        // ورد أبيض وعاجي
-        { count: 11, petal: '#fffdf9', inner: '#fff5eb', center: '#ffe8cc', scale: 0.95, type: 'rose' },
-        // وردات صغيرة إضافية لتكثيف البوكيه
-        { count: 14, petal: '#ffa6c1', inner: '#ffc2d4', center: '#fff5f8', scale: 0.66, type: 'bud' },
-        { count: 12, petal: '#c8a2f5', inner: '#dec6fc', center: '#f7f0ff', scale: 0.64, type: 'bud' }
-      ],
-      fillersCount: 68
-    };
-
-    const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.5, 6.8);
 
-    const camera = new THREE.PerspectiveCamera(
-      42,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      100
-    );
-    camera.position.set(0, 1.35, 6.2);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance'
-    });
-    renderer.
-d/upward
-      const outward = new THREE.Vector3(x, y - 0.55, z).normalize();
-      flower.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), outward);
-      flower.rotateY(seededRandom() * Math.PI * 2);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enablePan = false;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 11;
+    controls.minPolarAngle = 0.2;
+    controls.maxPolarAngle = Math.PI * 0.75;
+    controls.target.set(0, 0.85, 0);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.75;
 
-      bouquetGroup.add(flower);
-    });
+    let idleTimer;
+    controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(idleTimer); });
+    controls.addEventListener('end', () => { idleTimer = setTimeout(() => { controls.autoRotate = true; }, 2500); });
 
-    // Ribbon & bow around the neck of the bouquet
-    const ribbonMat = new THREE.MeshStandardMaterial({
-      color: bouquetConfig.ribbonColor,
-      roughness: 0.38,
-      metalness: 0.08
-    });
+    // إضاءة سينمائية ناعمة
+    scene.add(new THREE.HemisphereLight('#fff5f9', '#2b1d2e', 1.25));
 
-    const bandGeo = new THREE.TorusGeometry(0.68, 0.075, 16, 48);
-    const band = new THREE.Mesh(bandGeo, ribbonMat);
-    band.rotation.x = Math.PI / 2;
-    band.position.y = -0.55;
-    bouquetGroup.add(band);
+    const keyLight = new THREE.DirectionalLight('#fffaf5', 1.85);
+    keyLight.position.set(3.2, 6.5, 5.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 16;
+    const d = 3.8;
+    keyLight.shadow.camera.left = -d; keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d; keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
 
-    const bowGroup = new THREE.Group();
-    bowGroup.position.set(0, -0.55, 0.72);
+    const fillLight = new THREE.DirectionalLight('#f8d0e4', 0.85);
+    fillLight.position.set(-4.5, 2.5, 3.5);
+    scene.add(fillLight);
 
-    const loopGeo = new THREE.TorusGeometry(0.18, 0.055, 14, 28, Math.PI * 1.45);
-    const leftLoop = new THREE.Mesh(loopGeo, ribbonMat);
-    leftLoop.position.set(-0.14, 0.02, 0);
-    leftLoop.rotation.z = Math.PI * 0.75;
+    const rimLight = new THREE.DirectionalLight('#d8b4fe', 1.1);
+    rimLight.position.set(0, 4.5, -5.5);
+    scene.add(rimLight);
 
-    const rightLoop = new THREE.Mesh(loopGeo, ribbonMat);
-    rightLoop.position.set(0.14, 0.02, 0);
-    rightLoop.rotation.z = -Math.PI * 0.15;
+    const bouquet = new THREE.Group();
+    bouquet.position.y = -0.35;
+    scene.add(bouquet);
 
-    const knotGeo = new THREE.SphereGeometry(0.075, 14, 14);
-    knotGeo.scale(1.1, 0.9, 0.85);
-    const knot = new THREE.Mesh(knotGeo, ribbonMat);
+    // مولد عشوائي ثابت
+    let seed = 98765;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-    const tailGeo = new THREE.BoxGeometry(0.09, 0.42, 0.02);
-    const leftTail = new THREE.Mesh(tailGeo, ribbonMat);
-    leftTail.position.set(-0.11, -0.24, 0.02);
-    leftTail.rotation.z = 0.25;
+    // 1. صناعة بتلات متنوعة (ورد بلدي، قرنفل مشرشر، فاوانيا)
+    function createPetalGeo(w, h, cup, curl, ruffleFreq = 0, ruffleAmp = 0) {
+      const geo = new THREE.PlaneGeometry(w, h, 14, 14);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const nx = x / (w * 0.5);
+        const ny = (y + h * 0.5) / h;
 
-    const rightTail = new THREE.Mesh(tailGeo, ribbonMat);
-    rightTail.position.set(0.11, -0.24, 0.02);
-    rightTail.rotation.z = -0.25;
+        // شكل البتلة العريض من فوق والضيق من تحت
+        const widthFactor = 0.35 + 0.85 * Math.sin(Math.pow(ny, 0.6) * Math.PI * 0.82);
+        let newX = x * widthFactor;
+        let newY = y;
 
-    bowGroup.add(leftLoop, rightLoop, knot, leftTail, rightTail);
-    bouquetGroup.add(bowGroup);
+        // شرشرة حواف القرنفل والفاوانيا
+        if (ruffleFreq > 0 && ny > 0.65) {
+          const edgeMask = Math.pow((ny - 0.65) / 0.35, 1.5);
+          newY += Math.sin(nx * Math.PI * ruffleFreq) * ruffleAmp * edgeMask;
+          newX += Math.cos(nx * Math.PI * ruffleFreq) * (ruffleAmp * 0.4) * edgeMask;
+        }
 
-    // Resize handling
-    window.addEventListener('resize', () => {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    });
+        // تقوس وانحناء البتلة للخارج
+        const arch = Math.pow(ny, 1.8) * curl;
+        const bowl = (1 - nx * nx) * Math.sin(ny * Math.PI) * cup;
+        const newZ = arch - bowl + (ruffleFreq > 0 ? Math.sin(nx * Math.PI * ruffleFreq) * ruffleAmp * 0.6 * ny : 0);
 
-    // Gentle idle motion
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const elapsed = clock.getElapsedTime();
-      bouquetGroup.rotation.y = Math.sin(elapsed * 0.45) * 0.22;
-      controls.update();
-      renderer.render(scene, camera);
+        pos.setXYZ(i, newX, newY, newZ);
+      }
+      geo.computeVertexNormals();
+      return geo;
     }
-    animate();
-  </script>
-</body>
-</html>
+
+    // بناء أنواع الزهور الثلاثة
+    function buildFlower(type, mainHex, innerHex, centerHex, scale) {
+      const g = new THREE.Group();
+      const outerMat = new THREE.MeshStandardMaterial({ color: mainHex, roughness: 0.48, metalness: 0.02, side: THREE.DoubleSide });
+      const innerMat = new THREE.MeshStandardMaterial({ color: innerHex, roughness: 0.42, metalness: 0.02, side: THREE.DoubleSide });
+      const centerMat = new THREE.MeshStandardMaterial({ color: centerHex, roughness: 0.5, side: THREE.DoubleSide });
+
+      if (type === 'rose') {
+        // قلب الوردة الملفوف بإحكام
+        const core = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 12), centerMat);
+        core.position.y = 0.08;
+        g.add(core);
+
+        const layers = 4;
+        for (let l = 0; l < layers; l++) {
+          const t = l / (layers - 1);
+          const count = 5 + l * 2;
+          const pGeo = createPetalGeo(0.16 + t * 0.16, 0.18 + t * 0.14, 0.06 + t * 0.04, 0.02 + t * 0.09);
+          const mat = l < 2 ? centerMat : (l === 2 ? innerMat : outerMat);
+          const r = 0.045 + t * 0.13;
+          const tilt = 0.22 + t * 0.88;
+
+          for (let i = 0; i < count; i++) {
+            const a = l * 0.65 + (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.12;
+            const p = new THREE.Mesh(pGeo, mat);
+            p.position.set(Math.cos(a) * r, 0.04 + t * 0.02, Math.sin(a) * r);
+            p.rotation.y = -a + Math.PI * 0.5;
+            p.rotation.x = tilt;
+            p.castShadow = true; p.receiveShadow = true;
+            g.add(p);
+          }
+        }
+      } else if (type === 'carnation') {
+        // قرنفل بكشكشة كثيفة وحواف مشرشرة
+        const layers = 5;
+        for (let l = 0; l < layers; l++) {
+          const t = l / (layers - 1);
+          const count = 6 + l * 3;
+          const pGeo = createPetalGeo(0.15 + t * 0.14, 0.17 + t * 0.12, 0.03, 0.04 + t * 0.06, 5, 0.022);
+          const mat = l < 2 ? innerMat : outerMat;
+          const r = 0.03 + t * 0.12;
+          const tilt = 0.18 + t * 0.92;
+
+          for (let i = 0; i < count; i++) {
+            const a = l * 0.4 + (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.2;
+            const p = new THREE.Mesh(pGeo, mat);
+            p.position.set(Math.cos(a) * r, 0.05 + (1 - t) * 0.03, Math.sin(a) * r);
+            p.rotation.y = -a + Math.PI * 0.5;
+            p.rotation.x = tilt;
+            p.castShadow = true; p.receiveShadow = true;
+            g.add(p);
+          }
+        }
+      } else if (type === 'peony') {
+        // فاوانيا ممتلئة ببتلات مقعرة للداخل
+        const stamenMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.6 });
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), stamenMat);
+        core.position.y = 0.07;
+        g.add(core);
+
+        const layers = 4;
+        for (let l = 0; l < layers; l++) {
+          const t = l / (layers - 1);
+          const count = 6 + l * 2;
+          const pGeo = createPetalGeo(0.20 + t * 0.15, 0.20 + t * 0.13, 0.09 + t * 0.04, -0.02 + t * 0.05, 3, 0.012);
+          const mat = l < 2 ? innerMat : outerMat;
+          const r = 0.06 + t * 0.12;
+          const tilt = 0.28 + t * 0.72;
+
+          for (let i = 0; i < count; i++) {
+            const a = l * 0.55 + (i / count) * Math.PI * 2;
+            const p = new THREE.Mesh(pGeo, mat);
+            p.position.set(Math.cos(a) * r, 0.04 + t * 0.02, Math.sin(a) * r);
+            p.rotation.y = -a + Math.PI * 0.5;
+            p.rotation.x = tilt;
+            p.castShadow = true; p.receiveShadow = true;
+            g.add(p);
+          }
+        }
+      }
+
+      // ساق قصير
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.025, 0.4, 6),
+        new THREE.MeshStandardMaterial({ color: '#2d5a3c', roughness: 0.7 })
+      );
+      stem.position.y = -0.2;
+      g.add(stem);
+
+      g.scale.setScalar(scale);
+      return g;
+    }
+
+    // 2. قائمة الورود المطابقة للصورة (بينك، بنفسجي، أبيض، قرنفل، فاوانيا)
+    const palette = [
+      // ورد بينك ناعم وروز
+      { type: 'rose',      main: '#e87a9c', inner: '#f49cb8', center: '#fce1ea', scale: 1.05, count: 6 },
+      { type: 'rose',      main: '#f5b8c8', inner: '#fad4de', center: '#fff0f4', scale: 0.98, count: 5 },
+      // قرنفل بينك مكشكش
+      { type: 'carnation', main: '#ea85a6', inner: '#f6adc5', center: '#ffd9e6', scale: 1.02, count: 6 },
+      // فاوانيا بينك فاتح
+      { type: 'peony',     main: '#f2adc6', inner: '#f8cde0', center: '#ffeaf3', scale: 1.08, count: 4 },
+      // ورد وقرنفل بنفسجي ولافندر
+      { type: 'rose',      main: '#9b72cf', inner: '#b695e0', center: '#e3d5f7', scale: 1.00, count: 6 },
+      { type: 'carnation', main: '#b392e3', inner: '#cbb2f0', center: '#ece3fc', scale: 0.96, count: 5 },
+      { type: 'rose',      main: '#7449ab', inner: '#936bc7', center: '#cbb3eb', scale: 0.88, count: 4 },
+      // ورد أبيض كريمي ناصع
+      { type: 'rose',      main: '#fcf8f2', inner: '#f7efe4', center: '#efe0ca', scale: 1.02, count: 7 },
+      { type: 'rose',      main: '#ffffff', inner: '#faf5ed', center: '#f2e4cf', scale: 0.92, count: 5 }
+    ];
+
+    const flowersList = [];
+    palette.forEach(item => {
+      for (let i = 0; i < item.count; i++) flowersList.push(item);
+    });
+
+    // توزيع عشوائي متوازن
+    for (let i = flowersList.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [flowersList[i], flowersList[j]] = [flowersList[j], flowersList[i]];
+    }
+
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const domeCenter = new THREE.Vector3(0, 1.65, 0.05);
+
+    flowersList.forEach((f, idx) => {
+      const t = (idx + 0.4) / flowersList.length;
+      const phi = Math.acos(1 - 0.84 * t);
+      const theta = idx * goldenAngle + (rand() - 0.5) * 0.22;
+
+      const x = Math.sin(phi) * Math.cos(theta) * 1.24;
+      const y = Math.cos(phi) * 1.04;
+      const z = Math.sin(phi) * Math.sin(theta) * 1.18;
+
+      const mesh = buildFlower(f.type, f.main, f.inner, f.center, f.scale);
+      mesh.position.set(domeCenter.x + x, domeCenter.y + y, domeCenter.z + z);
+
+      const dir = mesh.position.clone().sub(new THREE.Vector3(0, 1.15, 0)).normalize();
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      mesh.rotateY(rand() * Math.PI * 2);
+      bouquet.add(mesh);
+    });
+
+    // 3. أغصان الجبسوفيليا البيضاء (Baby's Breath) والزهور البنفسجية الصغيرة وأوراق الشجر
+    const leafGeo = new THREE.PlaneGeometry(0.24, 0.48, 4, 6);
+    const lPos = leafGeo.attributes.position;
+    for (let i = 0; i < lPos.count; i++) {
+      const lx = lPos.getX(i), ly = lPos.getY(i);
+      const ny = (ly + 0.24) / 0.48;
+      lPos.setX(i, lx * Math.sin(ny * Math.PI) * 1.2);
+      lPos.setZ(i, Math.sin(ny * Math.PI) * 0.05);
+    }
+    leafGeo.computeVertexNormals();
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#2e5938', roughness: 0.58, side: THREE.DoubleSide });
+
+    // أوراق خضراء داكنة محيطة بالبوكيه
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2 + rand() * 0.2;
+      const r = 0.95 + rand() * 0.38;
+      const h = 1.15 + rand() * 0.85;
+      const leaf = new THREE.Mesh(leafGeo, leafMat);
+      leaf.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+      leaf.rotation.set(0.65 + rand() * 0.4, -a + Math.PI * 0.5, (rand() - 0.5) * 0.4);
+      leaf.scale.setScalar(0.85 + rand() * 0.45);
+      leaf.castShadow = true;
+      bouquet.add(leaf);
+    }
+
+    // عناقيد جبسوفيليا بيضاء وزهور لافندر صغيرة بارزة
+    const sprigMat = new THREE.MeshStandardMaterial({ color: '#4d7c58', roughness: 0.7 });
+    const whiteBudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 });
+    const lilacBudMat = new THREE.MeshStandardMaterial({ color: '#c09cf2', roughness: 0.45 });
+    const tinySphere = new THREE.SphereGeometry(0.024, 6, 6);
+
+    for (let i = 0; i < 55; i++) {
+      const sprig = new THREE.Group();
+      const stemH = 0.25 + rand() * 0.22;
+      const sMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, stemH, 5), sprigMat);
+      sMesh.position.y = stemH * 0.5;
+      sprig.add(sMesh);
+
+      const isLilac = i % 3 === 0;
+      const budMat = isLilac ? lilacBudMat : whiteBudMat;
+      const budsCount = 5 + Math.floor(rand() * 5);
+
+      for (let b = 0; b < budsCount; b++) {
+        const bud = new THREE.Mesh(tinySphere, budMat);
+        const by = stemH * (0.45 + (b / budsCount) * 0.65);
+        const ba = b * 2.1;
+        const br = 0.03 + rand() * 0.05;
+        bud.position.set(Math.cos(ba) * br, by, Math.sin(ba) * br);
+        bud.scale.setScalar(isLilac ? 1.25 : 0.9);
+        sprig.add(bud);
+      }
+
+      const a = rand() * Math.PI * 2;
+      const phi = 0.25 + rand() * 0.95;
+      const radius = 1.15 + rand() * 0.18;
+      sprig.position.set(
+        Math.sin(phi) * Math.cos(a) * radius,
+        1.55 + Math.cos(phi) * 0.95,
+        Math.sin(phi) * Math.sin(a) * radius
+      );
+      const outDir = sprig.position.clone().sub(new THREE.Vector3(0, 1.2, 0)).normalize();
+      sprig.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), outDir);
+      bouquet.add(sprig);
+    }
+
+    // 4. ورق التغليف الكوري متعدد الطبقات (أوراق مطوية بزوايا مثلثة بارزة)
+    const wrapGroup = new THREE.Group();
+    wrapGroup.position.y = 0.45;
+
+    const creamPaperMat = new THREE.MeshStandardMaterial({
+      color: '#f7ece1', roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide
+    });
+    const blushPaperMat = new THREE.MeshStandardMaterial({
+      color: '#f2d3da', roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide
+    });
+    const innerTissueMat = new THREE.MeshStandardMaterial({
+      color: '#fae6eb', roughness: 0.8, transparent: true, opacity: 0.92, side: THREE.DoubleSide
+    });
+
+    // دالة لصنع ورقة تغليف مقوسة ومطوية
+    function createPaperSheet(topW, botW, h, curve, foldAngle) {
+      const geo = new THREE.PlaneGeometry(topW, h, 12, 12);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const ny = (y + h * 0.5) / h; // 0 أسفل، 1 أعلى
+        const nx = x / (topW * 0.5);
+
+        // تضييق الورقة من الأسفل لتتجمع عند الربطة
+        const widthScale = (botW / topW) + (1 - botW / topW) * Math.pow(ny, 0.85);
+        const newX = x * widthScale;
+
+        // تقوس الورقة حول البوكيه وثني الأطراف
+        const wrapZ = -Math.pow(Math.abs(nx), 1.6) * curve * (0.4 + 0.6 * ny);
+        const edgeCurl = Math.pow(Math.abs(nx), 2.4) * foldAngle * ny;
+        pos.setXYZ(i, newX, y, wrapZ + edgeCurl);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // أوراق خلفية عالية بزوايا هندسية (مثل الصورة تماماً)
+    const backAngles = [-0.65, -0.22, 0.22, 0.65];
+    backAngles.forEach((ang, idx) => {
+      const sheet = new THREE.Mesh(
+        createPaperSheet(1.35, 0.26, 2.35, 0.35, 0.14),
+        idx % 2 === 0 ? creamPaperMat : blushPaperMat
+      );
+      sheet.position.set(Math.sin(ang) * 0.52, 0.68, -0.45 - Math.abs(ang) * 0.22);
+      sheet.rotation.set(-0.22, -ang * 0.7, -ang * 0.42);
+      sheet.castShadow = true; sheet.receiveShadow = true;
+      wrapGroup.add(sheet);
+    });
+
+    // أوراق جانبية ملفوفة حول البوكيه
+    const sideAngles = [-1.35, -0.9, 0.9, 1.35];
+    sideAngles.forEach((ang, idx) => {
+      const sheet = new THREE.Mesh(
+        createPaperSheet(1.45, 0.24, 2.15, 0.55, 0.22),
+        idx % 2 === 0 ? blushPaperMat : creamPaperMat
+      );
+      sheet.position.set(Math.sin(ang) * 0.65, 0.42, Math.cos(ang) * 0.45);
+      sheet.rotation.set(0.18, ang + Math.PI, -Math.sin(ang) * 0.38);
+      sheet.castShadow = true; sheet.receiveShadow = true;
+      wrapGroup.add(sheet);
+    });
+
+    // ورق مناديل داخلي ناعم مكشكش تحت الورد مباشرة
+    const ruffleConeGeo = new THREE.CylinderGeometry(1.36, 0.24, 1.45, 48, 8, true);
+    const rPos = ruffleConeGeo.attributes.position;
+    for (let i = 0; i < rPos.count; i++) {
+      const rx = rPos.getX(i), ry = rPos.getY(i), rz = rPos.getZ(i);
+      const t = (ry + 0.725) / 1.45;
+      const a = Math.atan2(rz, rx);
+      const wave = 1 + Math.sin(a * 11) * 0.05 * Math.pow(t, 1.5);
+      rPos.setXYZ(i, rx * wave, ry, rz * wave);
+    }
+    ruffleConeGeo.computeVertexNormals();
+    const innerRuffle = new THREE.Mesh(ruffleConeGeo, innerTissueMat);
+    innerRuffle.position.y = 0.48;
+    wrapGroup.add(innerRuffle);
+
+    // الجزء السفلي للورق (التنورة السفلية تحت الربطة)
+    const skirtGeo = new THREE.CylinderGeometry(0.24, 0.68, 0.95, 36, 6, true);
+    const sPos = skirtGeo.attributes.position;
+    for (let i = 0; i < sPos.count; i++) {
+      const sx = sPos.getX(i), sy = sPos.getY(i), sz = sPos.getZ(i);
+      const a = Math.atan2(sz, sx);
+      const pleat = 1 + Math.sin(a * 8) * 0.08;
+      sPos.setXYZ(i, sx * pleat, sy, sz * pleat);
+    }
+    skirtGeo.computeVertexNormals();
+    const skirtMesh = new THREE.Mesh(skirtGeo, creamPaperMat);
+    skirtMesh.position.y = -0.62;
+    skirtMesh.castShadow = true;
+    wrapGroup.add(skirtMesh);
+
+    // 5. الشريطة والفيونكة المزدوجة (بينك دانتيل + شريطة لافندر متدلية)
+    const pinkRibbonMat = new THREE.MeshStandardMaterial({
+      color: '#c96b8b', roughness: 0.38, metalness: 0.08, side: THREE.DoubleSide
+    });
+    const laceRibbonMat = new THREE.MeshStandardMaterial({
+      color: '#e6a8be', roughness: 0.55, side: THREE.DoubleSide
+    });
+    const lilacRibbonMat = new THREE.MeshStandardMaterial({
+      color: '#b594e0', roughness: 0.4, side: THREE.DoubleSide
+    });
+
+    // حزام الربط حول الخصر
+    const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.25, 0.14, 32, 1, true), pinkRibbonMat);
+    waistBand.position.y = -0.16;
+    wrapGroup.add(waistBand);
+
+    const bow = new THREE.Group();
+    bow.position.set(0, -0.16, 0.26);
+
+    // حلقات الفيونكة
+    const loopGeo = new THREE.TorusGeometry(0.18, 0.045, 12, 28);
+    loopGeo.scale(1.35, 0.68, 0.55);
+
+  

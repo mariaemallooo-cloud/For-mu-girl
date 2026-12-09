@@ -1,42 +1,65 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>3D Flower Bouquet</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
+
     html, body {
       width: 100%;
       height: 100%;
-      background: #050507;
       overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #191522 0%, #09080d 72%, #050507 100%);
+      touch-action: none;
       font-family: system-ui, -apple-system, sans-serif;
     }
+
     #canvas-container {
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
     }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
     .hint {
       position: fixed;
-      bottom: 16px;
+      bottom: 18px;
       left: 50%;
       transform: translateX(-50%);
-      color: rgba(255, 255, 255, 0.55);
-      font-size: 13px;
-      letter-spacing: 0.4px;
+      color: rgba(255, 245, 250, 0.55);
+      font-size: 12px;
+      letter-spacing: 0.3px;
       pointer-events: none;
       user-select: none;
+      text-align: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(6px);
     }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
-  <div class="hint">Drag to rotate • Scroll to zoom</div>
+  <div class="hint">اسحب للتدوير • قرّب أو بعّد بإصبعين</div>
 
   <script type="importmap">
     {
@@ -51,267 +74,49 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // Bouquet configuration (edit values here to customize)
-    const bouquetConfig = {
-      wrapColor: '#f7dce4',
-      wrapAccent: '#e6b8c7',
-      ribbonColor: '#e85d8a',
-      stemColor: '#2f6b3c',
+    const BOUQUET_THEME = {
+      wrapOuter: '#fff7f9',
+      wrapInner: '#f7dce5',
+      wrapTrim: '#ebd1dc',
+      ribbonMain: '#d46a92',
+      ribbonAccent: '#b88be6',
+      stemColor: '#3d6e4c',
+      leafColor: '#4c825c',
+      foliageTip: '#7aa884',
       flowers: [
-        { count: 14, petalColor: '#f9e8ee', centerColor: '#f2c14e', scale: 1.05 },
-        { count: 12, petalColor: '#f26b9c', centerColor: '#ffe07d', scale: 0.95 },
-        { count: 10, petalColor: '#fff8fa', centerColor: '#e9b44c', scale: 0.9 },
-        { count: 8,  petalColor: '#d982b5', centerColor: '#fff1b8', scale: 0.85 }
-      ]
+        // ورد بينك متوسط وغامق ناعم
+        { count: 11, petal: '#ff7aa2', inner: '#ff9ebb', center: '#ffd6e4', scale: 1.02, type: 'rose' },
+        { count: 9,  petal: '#f49ac2', inner: '#fbc4dc', center: '#fff0f6', scale: 0.94, type: 'peony' },
+        // ورد بنفسجي ولافندر
+        { count: 10, petal: '#b388eb', inner: '#cdb4ff', center: '#f3e8ff', scale: 0.98, type: 'rose' },
+        { count: 8,  petal: '#9366cc', inner: '#b892e8', center: '#e9d8fd', scale: 0.90, type: 'peony' },
+        // ورد أبيض وعاجي
+        { count: 11, petal: '#fffdf9', inner: '#fff5eb', center: '#ffe8cc', scale: 0.95, type: 'rose' },
+        // وردات صغيرة إضافية لتكثيف البوكيه
+        { count: 14, petal: '#ffa6c1', inner: '#ffc2d4', center: '#fff5f8', scale: 0.66, type: 'bud' },
+        { count: 12, petal: '#c8a2f5', inner: '#dec6fc', center: '#f7f0ff', scale: 0.64, type: 'bud' }
+      ],
+      fillersCount: 68
     };
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#050507');
 
     const camera = new THREE.PerspectiveCamera(
       42,
-      container.clientWidth / container.clientHeight,
+      window.innerWidth / window.innerHeight,
       0.1,
       100
     );
-    camera.position.set(0, 1.2, 6.2);
+    camera.position.set(0, 1.35, 6.2);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    container.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.target.set(0, 0.55, 0);
-    controls.minDistance = 3.2;
-    controls.maxDistance = 11;
-
-    // Lighting
-    const ambientLight = new THREE.AmbientLight('#ffffff', 0.85);
-    scene.add(ambientLight);
-
-    const keyLight = new THREE.DirectionalLight('#fff4f7', 1.8);
-    keyLight.position.set(3.5, 6, 4.5);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight('#ffd6e4', 0.9);
-    fillLight.position.set(-4, 2, 3);
-    scene.add(fillLight);
-
-    const rimLight = new THREE.DirectionalLight('#b8d4ff', 0.7);
-    rimLight.position.set(0, 4, -5);
-    scene.add(rimLight);
-
-    // Procedural woven/knit texture for wrapper
-    function createWovenTexture(baseHex, lineHex) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = baseHex;
-      ctx.fillRect(0, 0, 256, 256);
-
-      ctx.strokeStyle = lineHex;
-      ctx.lineWidth = 2;
-
-      const step = 12;
-      for (let y = 0; y < 256; y += step) {
-        ctx.beginPath();
-        for (let x = 0; x <= 256; x += 8) {
-          const wave = Math.sin((x / 256) * Math.PI * 16 + y * 0.2) * 2.5;
-          if (x === 0) ctx.moveTo(x, y + wave);
-          else ctx.lineTo(x, y + wave);
-        }
-        ctx.stroke();
-      }
-
-      for (let x = 0; x < 256; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, 256);
-        ctx.stroke();
-      }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(4, 4);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    const bouquetGroup = new THREE.Group();
-    scene.add(bouquetGroup);
-
-    // Wrapper cone
-    const wrapTexture = createWovenTexture(bouquetConfig.wrapColor, bouquetConfig.wrapAccent);
-    const wrapGeo = new THREE.ConeGeometry(1.48, 2.25, 48, 12, true);
-    const wrapMat = new THREE.MeshStandardMaterial({
-      map: wrapTexture,
-      roughness: 0.78,
-      metalness: 0.04,
-      side: THREE.DoubleSide
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
     });
-    const wrapperMesh = new THREE.Mesh(wrapGeo, wrapMat);
-    wrapperMesh.rotation.x = Math.PI;
-    wrapperMesh.position.y = -0.35;
-    wrapperMesh.castShadow = true;
-    wrapperMesh.receiveShadow = true;
-    bouquetGroup.add(wrapperMesh);
-
-    // Inner dark/soft backing cone
-    const innerGeo = new THREE.ConeGeometry(1.42, 2.18, 36, 1, true);
-    const innerMat = new THREE.MeshStandardMaterial({
-      color: '#3a232b',
-      roughness: 0.9,
-      side: THREE.DoubleSide
-    });
-    const innerMesh = new THREE.Mesh(innerGeo, innerMat);
-    innerMesh.rotation.x = Math.PI;
-    innerMesh.position.y = -0.33;
-    bouquetGroup.add(innerMesh);
-
-    // Stems & greenery
-    const stemMat = new THREE.MeshStandardMaterial({
-      color: bouquetConfig.stemColor,
-      roughness: 0.65
-    });
-
-    const leafShape = new THREE.Shape();
-    leafShape.moveTo(0, 0);
-    leafShape.quadraticCurveTo(0.18, 0.25, 0, 0.65);
-    leafShape.quadraticCurveTo(-0.18, 0.25, 0, 0);
-    const leafGeo = new THREE.ShapeGeometry(leafShape);
-
-    for (let i = 0; i < 18; i++) {
-      const angle = (i / 18) * Math.PI * 2;
-      const radius = 0.25 + (i % 3) * 0.28;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-
-      const stemGeo = new THREE.CylinderGeometry(0.025, 0.02, 1.8, 8);
-      const stem = new THREE.Mesh(stemGeo, stemMat);
-      stem.position.set(x * 0.5, 0.1, z * 0.5);
-      stem.rotation.z = -x * 0.35;
-      stem.rotation.x = z * 0.35;
-      bouquetGroup.add(stem);
-
-      const leaf = new THREE.Mesh(leafGeo, stemMat);
-      leaf.position.set(x * 1.15, 0.72 + (i % 2) * 0.15, z * 1.15);
-      leaf.lookAt(x * 2.5, 0.9, z * 2.5);
-      leaf.rotateX(-Math.PI / 3);
-      bouquetGroup.add(leaf);
-    }
-
-    // Build a single rose-like flower
-    function createRose(petalHex, centerHex, scale = 1) {
-      const flower = new THREE.Group();
-
-      const petalMat = new THREE.MeshStandardMaterial({
-        color: petalHex,
-        roughness: 0.45,
-        metalness: 0.02,
-        side: THREE.DoubleSide
-      });
-
-      const petalShape = new THREE.Shape();
-      petalShape.moveTo(0, 0);
-      petalShape.bezierCurveTo(0.24, 0.06, 0.28, 0.34, 0, 0.44);
-      petalShape.bezierCurveTo(-0.28, 0.34, -0.24, 0.06, 0, 0);
-
-      const petalGeo = new THREE.ShapeGeometry(petalShape, 12);
-      // Slight cup curve on vertices
-      const pos = petalGeo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const px = pos.getX(i);
-        const py = pos.getY(i);
-        const curveZ = (px * px * 1.4) + (py * 0.12);
-        pos.setZ(i, curveZ);
-      }
-      petalGeo.computeVertexNormals();
-
-      const layers = [
-        { count: 5, radius: 0.06, tilt: 0.25, y: 0.04, s: 0.65 },
-        { count: 7, radius: 0.13, tilt: 0.55, y: 0.02, s: 0.88 },
-        { count: 9, radius: 0.20, tilt: 0.85, y: 0.00, s: 1.08 }
-      ];
-
-      layers.forEach((layer, layerIdx) => {
-        for (let i = 0; i < layer.count; i++) {
-          const theta = (i / layer.count) * Math.PI * 2 + layerIdx * 0.45;
-          const petal = new THREE.Mesh(petalGeo, petalMat);
-          petal.scale.setScalar(layer.s);
-          petal.position.set(
-            Math.cos(theta) * layer.radius,
-            layer.y,
-            Math.sin(theta) * layer.radius
-          );
-          petal.rotation.y = -theta + Math.PI / 2;
-          petal.rotation.x = -layer.tilt;
-          petal.castShadow = true;
-          flower.add(petal);
-        }
-      });
-
-      const centerGeo = new THREE.SphereGeometry(0.08, 12, 12);
-      const centerMat = new THREE.MeshStandardMaterial({
-        color: centerHex,
-        roughness: 0.5
-      });
-      const center = new THREE.Mesh(centerGeo, centerMat);
-      center.position.y = 0.08;
-      flower.add(center);
-
-      flower.scale.setScalar(scale);
-      return flower;
-    }
-
-    // Distribute flowers in a dome atop the bouquet
-    let seed = 42;
-    function seededRandom() {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    }
-
-    const allFlowerSpecs = [];
-    bouquetConfig.flowers.forEach(group => {
-      for (let i = 0; i < group.count; i++) {
-        allFlowerSpecs.push({
-          petalColor: group.petalColor,
-          centerColor: group.centerColor,
-          scale: group.scale * (0.85 + seededRandom() * 0.3)
-        });
-      }
-    });
-
-    // Fibonacci hemisphere distribution
-    const total = allFlowerSpecs.length;
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-
-    allFlowerSpecs.forEach((spec, idx) => {
-      const t = idx / Math.max(total - 1, 1);
-      const phi = Math.acos(1 - t * 0.78); // upper dome
-      const theta = idx * goldenAngle;
-
-      const domeRadius = 1.05;
-      const x = domeRadius * Math.sin(phi) * Math.cos(theta);
-      const z = domeRadius * Math.sin(phi) * Math.sin(theta);
-      const y = 0.72 + domeRadius * Math.cos(phi) * 0.85;
-
-      const flower = createRose(spec.petalColor, spec.centerColor, spec.scale);
-      flower.position.set(x, y, z);
-
-      // Point outward/upward
+    renderer.
+d/upward
       const outward = new THREE.Vector3(x, y - 0.55, z).normalize();
       flower.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), outward);
       flower.rotateY(seededRandom() * Math.PI * 2);

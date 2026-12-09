@@ -19,10 +19,16 @@
       padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.06);
       backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.09);
     }
+    #err-box {
+      display: none; position: fixed; top: 14px; left: 14px; right: 14px;
+      background: rgba(120, 20, 40, 0.9); color: #fff; padding: 10px 14px;
+      border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; z-index: 99;
+    }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
+  <div id="err-box"></div>
   <div class="hint">اسحب للتدوير • قرّب أو بعّد بإصبعين</div>
 
   <script type="importmap">
@@ -38,407 +44,404 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 1.35, 8.2);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    document.getElementById('canvas-container').appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.enablePan = false;
-    controls.minDistance = 4.2;
-    controls.maxDistance = 13;
-    controls.target.set(0, 0.75, 0);
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.75;
-
-    let idleTimer;
-    controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(idleTimer); });
-    controls.addEventListener('end', () => { idleTimer = setTimeout(() => { controls.autoRotate = true; }, 2500); });
-
-    scene.add(new THREE.HemisphereLight('#fff6fa', '#261a2c', 1.35));
-    const keyLight = new THREE.DirectionalLight('#fffaf5', 1.85);
-    keyLight.position.set(3.5, 6.5, 5.5);
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight('#f9d2e6', 0.95);
-    fillLight.position.set(-4.5, 2.5, 4.0);
-    scene.add(fillLight);
-
-    const rimLight = new THREE.DirectionalLight('#d8b4fe', 1.15);
-    rimLight.position.set(0, 4.5, -5.5);
-    scene.add(rimLight);
-
-    const mainStage = new THREE.Group();
-    mainStage.position.y = -0.25;
-    scene.add(mainStage);
-
-    const bouquet = new THREE.Group();
-    mainStage.add(bouquet);
-
-    let seed = 20261209;
-    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-
-    function createPetalGeo(w, h, cup, curl, ruffleFreq = 0, ruffleAmp = 0) {
-      const geo = new THREE.PlaneGeometry(w, h, 10, 10);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), y = pos.getY(i);
-        const nx = x / (w * 0.5), ny = (y + h * 0.5) / h;
-        const widthFactor = 0.35 + 0.85 * Math.sin(Math.pow(ny, 0.6) * Math.PI * 0.82);
-        let newX = x * widthFactor, newY = y;
-        if (ruffleFreq > 0 && ny > 0.65) {
-          const edgeMask = Math.pow((ny - 0.65) / 0.35, 1.5);
-          newY += Math.sin(nx * Math.PI * ruffleFreq) * ruffleAmp * edgeMask;
-          newX += Math.cos(nx * Math.PI * ruffleFreq) * (ruffleAmp * 0.4) * edgeMask;
-        }
-        const arch = Math.pow(ny, 1.8) * curl;
-        const bowl = (1 - nx * nx) * Math.sin(ny * Math.PI) * cup;
-        const newZ = arch - bowl + (ruffleFreq > 0 ? Math.sin(nx * Math.PI * ruffleFreq) * ruffleAmp * 0.6 * ny : 0);
-        pos.setXYZ(i, newX, newY, newZ);
-      }
-      geo.computeVertexNormals();
-      return geo;
+    const errBox = document.getElementById('err-box');
+    function showErr(e) {
+      errBox.style.display = 'block';
+      errBox.textContent = e && e.message ? e.message : String(e);
     }
 
-    function buildFlower(type, mainHex, innerHex, centerHex, scale) {
-      const g = new THREE.Group();
-      const outerMat = new THREE.MeshStandardMaterial({ color: mainHex, roughness: 0.46, side: THREE.DoubleSide });
-      const innerMat = new THREE.MeshStandardMaterial({ color: innerHex, roughness: 0.42, side: THREE.DoubleSide });
-      const centerMat = new THREE.MeshStandardMaterial({ color: centerHex, roughness: 0.5, side: THREE.DoubleSide });
+    try {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 1.35, 8.2);
 
-      if (type === 'rose') {
-        const core = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.15, 10), centerMat);
-        core.position.y = 0.08;
-        g.add(core);
-        for (let l = 0; l < 4; l++) {
-          const t = l / 3, count = 5 + l * 2;
-          const pGeo = createPetalGeo(0.15 + t * 0.14, 0.17 + t * 0.12, 0.05 + t * 0.04, 0.02 + t * 0.08);
-          const mat = l < 2 ? centerMat : (l === 2 ? innerMat : outerMat);
-          for (let i = 0; i < count; i++) {
-            const a = l * 0.65 + (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.12;
-            const p = new THREE.Mesh(pGeo, mat);
-            p.position.set(Math.cos(a) * (0.04 + t * 0.12), 0.04 + t * 0.02, Math.sin(a) * (0.04 + t * 0.12));
-            p.rotation.y = -a + Math.PI * 0.5;
-            p.rotation.x = 0.22 + t * 0.85;
-            g.add(p);
-          }
-        }
-      } else if (type === 'carnation') {
-        for (let l = 0; l < 4; l++) {
-          const t = l / 3, count = 6 + l * 2;
-          const pGeo = createPetalGeo(0.14 + t * 0.12, 0.16 + t * 0.1, 0.03, 0.04 + t * 0.05, 5, 0.018);
-          const mat = l < 2 ? innerMat : outerMat;
-          for (let i = 0; i < count; i++) {
-            const a = l * 0.45 + (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.18;
-            const p = new THREE.Mesh(pGeo, mat);
-            p.position.set(Math.cos(a) * (0.03 + t * 0.11), 0.05 + (1 - t) * 0.02, Math.sin(a) * (0.03 + t * 0.11));
-            p.rotation.y = -a + Math.PI * 0.5;
-            p.rotation.x = 0.2 + t * 0.88;
-            g.add(p);
-          }
-        }
-      } else {
-        const core = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.6 }));
-        core.position.y = 0.06;
-        g.add(core);
-        for (let l = 0; l < 3; l++) {
-          const t = l / 2, count = 6 + l * 2;
-          const pGeo = createPetalGeo(0.18 + t * 0.13, 0.18 + t * 0.11, 0.08 + t * 0.03, -0.01 + t * 0.04, 3, 0.01);
-          const mat = l < 1 ? innerMat : outerMat;
-          for (let i = 0; i < count; i++) {
-            const a = l * 0.55 + (i / count) * Math.PI * 2;
-            const p = new THREE.Mesh(pGeo, mat);
-            p.position.set(Math.cos(a) * (0.05 + t * 0.11), 0.04 + t * 0.02, Math.sin(a) * (0.05 + t * 0.11));
-            p.rotation.y = -a + Math.PI * 0.5;
-            p.rotation.x = 0.28 + t * 0.7;
-            g.add(p);
-          }
-        }
-      }
-
-      g.scale.setScalar(scale);
-      return g;
-    }
-
-    const palette = [
-      { type: 'rose',      main: '#e87a9c', inner: '#f49cb8', center: '#fce1ea', scale: 1.0,  count: 7 },
-      { type: 'rose',      main: '#f5b8c8', inner: '#fad4de', center: '#fff0f4', scale: 0.94, count: 6 },
-      { type: 'carnation', main: '#ea85a6', inner: '#f6adc5', center: '#ffd9e6', scale: 0.96, count: 6 },
-      { type: 'peony',     main: '#f2adc6', inner: '#f8cde0', center: '#ffeaf3', scale: 1.0,  count: 4 },
-      { type: 'rose',      main: '#9b72cf', inner: '#b695e0', center: '#e3d5f7', scale: 0.96, count: 7 },
-      { type: 'carnation', main: '#b392e3', inner: '#cbb2f0', center: '#ece3fc', scale: 0.92, count: 5 },
-      { type: 'rose',      main: '#7b52b3', inner: '#9b75cf', center: '#d4c0f0', scale: 0.86, count: 4 },
-      { type: 'rose',      main: '#fcf8f2', inner: '#f7efe4', center: '#efe0ca', scale: 0.98, count: 8 },
-      { type: 'rose',      main: '#ffffff', inner: '#faf5ed', center: '#f2e4cf', scale: 0.9,  count: 5 }
-    ];
-
-    const flowersList = [];
-    palette.forEach(item => { for (let i = 0; i < item.count; i++) flowersList.push(item); });
-    for (let i = flowersList.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [flowersList[i], flowersList[j]] = [flowersList[j], flowersList[i]];
-    }
-
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    const domeCenter = new THREE.Vector3(0, 1.55, 0.04);
-
-    flowersList.forEach((f, idx) => {
-      const t = (idx + 0.4) / flowersList.length;
-      const phi = Math.acos(1 - 0.82 * t);
-      const theta = idx * goldenAngle + (rand() - 0.5) * 0.2;
-      const mesh = buildFlower(f.type, f.main, f.inner, f.center, f.scale);
-      mesh.position.set(
-        domeCenter.x + Math.sin(phi) * Math.cos(theta) * 1.12,
-        domeCenter.y + Math.cos(phi) * 0.96,
-        domeCenter.z + Math.sin(phi) * Math.sin(theta) * 1.08
-      );
-      const dir = mesh.position.clone().sub(new THREE.Vector3(0, 1.1, 0)).normalize();
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      mesh.rotateY(rand() * Math.PI * 2);
-      bouquet.add(mesh);
-    });
-
-    const sprigMat = new THREE.MeshStandardMaterial({ color: '#4c7c58', roughness: 0.7 });
-    const whiteBudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 });
-    const lilacBudMat = new THREE.MeshStandardMaterial({ color: '#c4a1f5', roughness: 0.45 });
-    const tinySphere = new THREE.SphereGeometry(0.022, 6, 6);
-
-    for (let i = 0; i < 42; i++) {
-      const sprig = new THREE.Group();
-      const stemH = 0.2 + rand() * 0.16;
-      const sMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.008, stemH, 5), sprigMat);
-      sMesh.position.y = stemH * 0.5;
-      sprig.add(sMesh);
-      const isLilac = i % 3 === 0;
-      for (let b = 0; b < 5; b++) {
-        const bud = new THREE.Mesh(tinySphere, isLilac ? lilacBudMat : whiteBudMat);
-        const ba = b * 2.1, br = 0.025 + rand() * 0.04;
-        bud.position.set(Math.cos(ba) * br, stemH * (0.45 + (b / 5) * 0.6), Math.sin(ba) * br);
-        bud.scale.setScalar(isLilac ? 1.2 : 0.85);
-        sprig.add(bud);
-      }
-      const a = rand() * Math.PI * 2, phi = 0.2 + rand() * 0.85, radius = 1.05 + rand() * 0.14;
-      sprig.position.set(Math.sin(phi) * Math.cos(a) * radius, 1.48 + Math.cos(phi) * 0.88, 0.04 + Math.sin(phi) * Math.sin(a) * radius);
-      const outDir = sprig.position.clone().sub(new THREE.Vector3(0, 1.15, 0)).normalize();
-      sprig.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), outDir);
-      bouquet.add(sprig);
-    }
-
-    const wrapGroup = new THREE.Group();
-    wrapGroup.position.y = 0.42;
-    const creamWrapMat = new THREE.MeshStandardMaterial({ color: '#fbf2e9', roughness: 0.72, side: THREE.DoubleSide });
-    const blushWrapMat = new THREE.MeshStandardMaterial({ color: '#f6dce4', roughness: 0.68, side: THREE.DoubleSide });
-
-    function createSmoothCone(topR, botR, h, waveAmp, waveFreq) {
-      const geo = new THREE.CylinderGeometry(topR, botR, h, 48, 10, true);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const t = (y + h * 0.5) / h;
-        const ang = Math.atan2(z, x);
-        const rMod = 1 + Math.sin(ang * waveFreq + t * 1.5) * waveAmp * Math.pow(t, 1.2);
-        pos.setXYZ(i, x * rMod, y, z * rMod);
-      }
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    wrapGroup.add(Object.assign(new THREE.Mesh(createSmoothCone(1.26, 0.22, 1.45, 0.035, 8), blushWrapMat), { position: new THREE.Vector3(0, 0.48, 0) }));
-    wrapGroup.add(Object.assign(new THREE.Mesh(createSmoothCone(1.16, 0.2, 1.38, 0.025, 10), creamWrapMat), { position: new THREE.Vector3(0, 0.53, 0) }));
-    wrapGroup.add(Object.assign(new THREE.Mesh(createSmoothCone(0.23, 0.42, 0.78, 0.02, 6), creamWrapMat), { position: new THREE.Vector3(0, -0.56, 0) }));
-
-    const pinkRibbonMat = new THREE.MeshStandardMaterial({ color: '#cf6d90', roughness: 0.38, side: THREE.DoubleSide });
-    const lilacRibbonMat = new THREE.MeshStandardMaterial({ color: '#b794e2', roughness: 0.4, side: THREE.DoubleSide });
-
-    const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.235, 0.12, 32, 1, true), pinkRibbonMat);
-    waistBand.position.y = -0.18;
-    wrapGroup.add(waistBand);
-
-    const bow = new THREE.Group();
-    bow.position.set(0, -0.18, 0.24);
-    const loopGeo = new THREE.TorusGeometry(0.15, 0.038, 10, 24);
-    loopGeo.scale(1.3, 0.68, 0.55);
-
-    [-1, 1].forEach(side => {
-      const loopMesh = new THREE.Mesh(loopGeo, pinkRibbonMat);
-      loopMesh.position.set(side * 0.17, 0.01, 0.02);
-      loopMesh.rotation.set(0.08, side * -0.18, side * -0.22);
-      bow.add(loopMesh);
-    });
-
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), lilacRibbonMat);
-    knot.scale.set(1.1, 0.95, 0.8);
-    knot.position.set(0, 0.01, 0.04);
-    bow.add(knot);
-
-    const tailGeo = new THREE.PlaneGeometry(0.075, 0.55, 2, 8);
-    const tPos = tailGeo.attributes.position;
-    for (let i = 0; i < tPos.count; i++) {
-      const ty = tPos.getY(i), norm = (0.275 - ty) / 0.55;
-      tPos.setZ(i, Math.sin(norm * Math.PI) * 0.025);
-    }
-    tailGeo.computeVertexNormals();
-
-    const leftTail = new THREE.Mesh(tailGeo, pinkRibbonMat);
-    leftTail.position.set(-0.08, -0.28, 0.02);
-    leftTail.rotation.z = 0.2;
-    bow.add(leftTail);
-
-    const rightTail = new THREE.Mesh(tailGeo, lilacRibbonMat);
-    rightTail.position.set(0.08, -0.28, 0.01);
-    rightTail.rotation.z = -0.2;
-    bow.add(rightTail);
-
-    wrapGroup.add(bow);
-    bouquet.add(wrapGroup);
-
-    const furWhiteMat = new THREE.MeshStandardMaterial({ color: '#fffaf7', roughness: 0.65 });
-    const furPinkMat = new THREE.MeshStandardMaterial({ color: '#f7c6d7', roughness: 0.65 });
-    const furLavenderMat = new THREE.MeshStandardMaterial({ color: '#dfd0f5', roughness: 0.65 });
-    const eyeMat = new THREE.MeshStandardMaterial({ color: '#1e1824', roughness: 0.25 });
-    const noseMat = new THREE.MeshStandardMaterial({ color: '#eb7a9d', roughness: 0.4 });
-
-    function createCuteCat() {
-      const cat = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), furWhiteMat);
-      body.scale.set(0.95, 1.15, 0.9);
-      body.position.set(0, 0.3, 0);
-      cat.add(body);
-
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), furPinkMat);
-      chest.scale.set(0.9, 1.0, 0.6);
-      chest.position.set(0, 0.28, 0.2);
-      cat.add(chest);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), furWhiteMat);
-      head.scale.set(1.12, 0.96, 1.0);
-      head.position.set(0, 0.72, 0.04);
-      cat.add(head);
-
-      const earGeo = new THREE.ConeGeometry(0.095, 0.2, 4);
-      const innerEarGeo = new THREE.ConeGeometry(0.055, 0.13, 4);
-
-      [-1, 1].forEach(side => {
-        const ear = new THREE.Mesh(earGeo, furWhiteMat);
-        ear.position.set(side * 0.15, 0.96, 0.03);
-        ear.rotation.z = side * -0.28;
-        ear.rotation.y = Math.PI * 0.25;
-        cat.add(ear);
-
-        const inEar = new THREE.Mesh(innerEarGeo, furPinkMat);
-        inEar.position.set(side * 0.145, 0.94, 0.06);
-        inEar.rotation.z = side * -0.28;
-        inEar.rotation.y = Math.PI * 0.25;
-        cat.add(inEar);
-
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), eyeMat);
-        eye.position.set(side * 0.085, 0.74, 0.25);
-        cat.add(eye);
-      });
-
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), noseMat);
-      nose.scale.set(1.2, 0.8, 0.8);
-      nose.position.set(0, 0.69, 0.27);
-      cat.add(nose);
-
-      const tailCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0.12, -0.23),
-        new THREE.Vector3(0.16, 0.22, -0.38),
-        new THREE.Vector3(0.24, 0.44, -0.32),
-        new THREE.Vector3(0.18, 0.56, -0.22)
-      ]);
-      cat.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 16, 0.036, 8, false), furPinkMat));
-      return cat;
-    }
-
-    function createCuteBunny() {
-      const bunny = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 16), furWhiteMat);
-      body.scale.set(0.95, 1.12, 0.92);
-      body.position.set(0, 0.28, 0);
-      bunny.add(body);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 18), furWhiteMat);
-      head.scale.set(1.06, 0.98, 1.0);
-      head.position.set(0, 0.68, 0.04);
-      bunny.add(head);
-
-      const earGeo = new THREE.CapsuleGeometry(0.052, 0.26, 6, 10);
-      const innerEarGeo = new THREE.CapsuleGeometry(0.028, 0.2, 6, 8);
-
-      [-1, 1].forEach(side => {
-        const earGroup = new THREE.Group();
-        earGroup.position.set(side * 0.1, 0.96, 0.01);
-        earGroup.rotation.z = side * -0.18;
-        earGroup.rotation.x = 0.12;
-
-        const ear = new THREE.Mesh(earGeo, furWhiteMat);
-        ear.position.y = 0.1;
-        earGroup.add(ear);
-
-        const inEar = new THREE.Mesh(innerEarGeo, furLavenderMat);
-        inEar.position.set(0, 0.1, 0.025);
-        earGroup.add(inEar);
-
-        bunny.add(earGroup);
-
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.027, 10, 10), eyeMat);
-        eye.position.set(side * 0.08, 0.7, 0.24);
-        bunny.add(eye);
-      });
-
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), noseMat);
-      nose.position.set(0, 0.65, 0.26);
-      bunny.add(nose);
-
-      const puffTail = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), furLavenderMat);
-      puffTail.position.set(0, 0.16, -0.25);
-      bunny.add(puffTail);
-      return bunny;
-    }
-
-    const catMesh = createCuteCat();
-    catMesh.scale.setScalar(0.95);
-    catMesh.position.set(-1.35, -0.78, 0.65);
-    catMesh.rotation.y = 0.42;
-    mainStage.add(catMesh);
-
-    const bunnyMesh = createCuteBunny();
-    bunnyMesh.scale.setScalar(0.95);
-    bunnyMesh.position.set(1.35, -0.78, 0.65);
-    bunnyMesh.rotation.y = -0.42;
-    mainStage.add(bunnyMesh);
-
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-
-      bouquet.position.y = Math.sin(t * 1.3) * 0.025;
-      bouquet.rotation.z = Math.sin(t * 0.85) * 0.01;
-
-      catMesh.position.y = -0.78 + Math.abs(Math.sin(t * 1.8)) * 0.025;
-      bunnyMesh.position.y = -0.78 + Math.abs(Math.sin(t * 1.8 + 1.2)) * 0.03;
-
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    });
-  </script>
-</body>
-</html>
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.enablePan = false;
+      controls.minDistance = 4.2;
+      controls.maxDistance = 13;
+      controls.target.set(0, 0.75, 0);
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.75;
+
+      let idleTimer;
+      controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(idleTimer); });
+      controls.addEventListener('end', () => { idleTimer = setTimeout(() => { controls.autoRotate = true; }, 2500); });
+
+      scene.add(new THREE.HemisphereLight('#fff6fa', '#261a2c', 1.35));
+      const keyLight = new THREE.DirectionalLight('#fffaf5', 1.85);
+      keyLight.position.set(3.5, 6.5, 5.5);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight('#f9d2e6', 0.95);
+      fillLight.position.set(-4.5, 2.5, 4.0);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight('#d8b4fe', 1.15);
+      rimLight.position.set(0, 4.5, -5.5);
+      scene.add(rimLight);
+
+      const mainStage = new THREE.Group();
+      mainStage.position.y = -0.25;
+      scene.add(mainStage);
+
+      const bouquet = new THREE.Group();
+      mainStage.add(bouquet);
+
+      let seed = 20261209;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+      function createPetalGeo(w, h, cup, curl, ruffleFreq = 0, ruffleAmp = 0) {
+        const geo = new THREE.PlaneGeometry(w, h, 10, 10);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i);
+          const nx = x / (w * 0.5), ny = (y + h * 0.5) / h;
+          const widthFactor = 0.35 + 0.85 * Math.sin(Math.pow(ny, 0.6) * Math.PI * 0.82);
+          let newX = x * widthFactor, newY = y;
+          if (ruffleFreq > 0 && ny > 0.65) {
+            const edgeMask = Math.pow((ny - 0.65) / 0.35, 1.5);
+            newY += Math.sin(nx * Math.PI * ruffleFreq) * ruffleAmp * edgeMask;
+            newX += Math.cos(nx * Math.PI * ruffleFreq) * (ruffleAmp * 0.4) * edgeMask;
+          }
+          const arch = Math.pow(ny, 1.8) * curl;
+          const bowl = (1 - nx * nx) * Math.sin(ny * Math.PI) * cup;
+          const newZ = arch - bowl + (ruffleFreq > 0 ? Math.sin(nx * Math.PI * ruffleFreq) * ruffleAmp * 0.6 * ny : 0);
+          pos.setXYZ(i, newX, newY, newZ);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function buildFlower(type, mainHex, innerHex, centerHex, scale) {
+        const g = new THREE.Group();
+        const outerMat = new THREE.MeshStandardMaterial({ color: mainHex, roughness: 0.46, side: THREE.DoubleSide });
+        const innerMat = new THREE.MeshStandardMaterial({ color: innerHex, roughness: 0.42, side: THREE.DoubleSide });
+        const centerMat = new THREE.MeshStandardMaterial({ color: centerHex, roughness: 0.5, side: THREE.DoubleSide });
+
+        if (type === 'rose') {
+          const core = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.15, 10), centerMat);
+          core.position.y = 0.08;
+          g.add(core);
+          for (let l = 0; l < 4; l++) {
+            const t = l / 3, count = 5 + l * 2;
+            const pGeo = createPetalGeo(0.15 + t * 0.14, 0.17 + t * 0.12, 0.05 + t * 0.04, 0.02 + t * 0.08);
+            const mat = l < 2 ? centerMat : (l === 2 ? innerMat : outerMat);
+            for (let i = 0; i < count; i++) {
+              const a = l * 0.65 + (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.12;
+              const p = new THREE.Mesh(pGeo, mat);
+              p.position.set(Math.cos(a) * (0.04 + t * 0.12), 0.04 + t * 0.02, Math.sin(a) * (0.04 + t * 0.12));
+              p.rotation.y = -a + Math.PI * 0.5;
+              p.rotation.x = 0.22 + t * 0.85;
+              g.add(p);
+            }
+          }
+        } else if (type === 'carnation') {
+          for (let l = 0; l < 4; l++) {
+            const t = l / 3, count = 6 + l * 2;
+            const pGeo = createPetalGeo(0.14 + t * 0.12, 0.16 + t * 0.1, 0.03, 0.04 + t * 0.05, 5, 0.018);
+            const mat = l < 2 ? innerMat : outerMat;
+            for (let i = 0; i < count; i++) {
+              const a = l * 0.45 + (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.18;
+              const p = new THREE.Mesh(pGeo, mat);
+              p.position.set(Math.cos(a) * (0.03 + t * 0.11), 0.05 + (1 - t) * 0.02, Math.sin(a) * (0.03 + t * 0.11));
+              p.rotation.y = -a + Math.PI * 0.5;
+              p.rotation.x = 0.2 + t * 0.88;
+              g.add(p);
+            }
+          }
+        } else {
+          const core = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.6 }));
+          core.position.y = 0.06;
+          g.add(core);
+          for (let l = 0; l < 3; l++) {
+            const t = l / 2, count = 6 + l * 2;
+            const pGeo = createPetalGeo(0.18 + t * 0.13, 0.18 + t * 0.11, 0.08 + t * 0.03, -0.01 + t * 0.04, 3, 0.01);
+            const mat = l < 1 ? innerMat : outerMat;
+            for (let i = 0; i < count; i++) {
+              const a = l * 0.55 + (i / count) * Math.PI * 2;
+              const p = new THREE.Mesh(pGeo, mat);
+              p.position.set(Math.cos(a) * (0.05 + t * 0.11), 0.04 + t * 0.02, Math.sin(a) * (0.05 + t * 0.11));
+              p.rotation.y = -a + Math.PI * 0.5;
+              p.rotation.x = 0.28 + t * 0.7;
+              g.add(p);
+            }
+          }
+        }
+
+        g.scale.setScalar(scale);
+        return g;
+      }
+
+      const palette = [
+        { type: 'rose',      main: '#e87a9c', inner: '#f49cb8', center: '#fce1ea', scale: 1.0,  count: 7 },
+        { type: 'rose',      main: '#f5b8c8', inner: '#fad4de', center: '#fff0f4', scale: 0.94, count: 6 },
+        { type: 'carnation', main: '#ea85a6', inner: '#f6adc5', center: '#ffd9e6', scale: 0.96, count: 6 },
+        { type: 'peony',     main: '#f2adc6', inner: '#f8cde0', center: '#ffeaf3', scale: 1.0,  count: 4 },
+        { type: 'rose',      main: '#9b72cf', inner: '#b695e0', center: '#e3d5f7', scale: 0.96, count: 7 },
+        { type: 'carnation', main: '#b392e3', inner: '#cbb2f0', center: '#ece3fc', scale: 0.92, count: 5 },
+        { type: 'rose',      main: '#7b52b3', inner: '#9b75cf', center: '#d4c0f0', scale: 0.86, count: 4 },
+        { type: 'rose',      main: '#fcf8f2', inner: '#f7efe4', center: '#efe0ca', scale: 0.98, count: 8 },
+        { type: 'rose',      main: '#ffffff', inner: '#faf5ed', center: '#f2e4cf', scale: 0.9,  count: 5 }
+      ];
+
+      const flowersList = [];
+      palette.forEach(item => { for (let i = 0; i < item.count; i++) flowersList.push(item); });
+      for (let i = flowersList.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [flowersList[i], flowersList[j]] = [flowersList[j], flowersList[i]];
+      }
+
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const domeCenter = new THREE.Vector3(0, 1.55, 0.04);
+
+      flowersList.forEach((f, idx) => {
+        const t = (idx + 0.4) / flowersList.length;
+        const phi = Math.acos(1 - 0.82 * t);
+        const theta = idx * goldenAngle + (rand() - 0.5) * 0.2;
+        const mesh = buildFlower(f.type, f.main, f.inner, f.center, f.scale);
+        mesh.position.set(
+          domeCenter.x + Math.sin(phi) * Math.cos(theta) * 1.12,
+          domeCenter.y + Math.cos(phi) * 0.96,
+          domeCenter.z + Math.sin(phi) * Math.sin(theta) * 1.08
+        );
+        const dir = mesh.position.clone().sub(new THREE.Vector3(0, 1.1, 0)).normalize();
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        mesh.rotateY(rand() * Math.PI * 2);
+        bouquet.add(mesh);
+      });
+
+      const sprigMat = new THREE.MeshStandardMaterial({ color: '#4c7c58', roughness: 0.7 });
+      const whiteBudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 });
+      const lilacBudMat = new THREE.MeshStandardMaterial({ color: '#c4a1f5', roughness: 0.45 });
+      const tinySphere = new THREE.SphereGeometry(0.022, 6, 6);
+
+      for (let i = 0; i < 42; i++) {
+        const sprig = new THREE.Group();
+        const stemH = 0.2 + rand() * 0.16;
+        const sMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.008, stemH, 5), sprigMat);
+        sMesh.position.y = stemH * 0.5;
+        sprig.add(sMesh);
+        const isLilac = i % 3 === 0;
+        for (let b = 0; b < 5; b++) {
+          const bud = new THREE.Mesh(tinySphere, isLilac ? lilacBudMat : whiteBudMat);
+          const ba = b * 2.1, br = 0.025 + rand() * 0.04;
+          bud.position.set(Math.cos(ba) * br, stemH * (0.45 + (b / 5) * 0.6), Math.sin(ba) * br);
+          bud.scale.setScalar(isLilac ? 1.2 : 0.85);
+          sprig.add(bud);
+        }
+        const a = rand() * Math.PI * 2, phi = 0.2 + rand() * 0.85, radius = 1.05 + rand() * 0.14;
+        sprig.position.set(Math.sin(phi) * Math.cos(a) * radius, 1.48 + Math.cos(phi) * 0.88, 0.04 + Math.sin(phi) * Math.sin(a) * radius);
+        const outDir = sprig.position.clone().sub(new THREE.Vector3(0, 1.15, 0)).normalize();
+        sprig.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), outDir);
+        bouquet.add(sprig);
+      }
+
+      const wrapGroup = new THREE.Group();
+      wrapGroup.position.y = 0.42;
+      const creamWrapMat = new THREE.MeshStandardMaterial({ color: '#fbf2e9', roughness: 0.72, side: THREE.DoubleSide });
+      const blushWrapMat = new THREE.MeshStandardMaterial({ color: '#f6dce4', roughness: 0.68, side: THREE.DoubleSide });
+
+      function createSmoothCone(topR, botR, h, waveAmp, waveFreq) {
+        const geo = new THREE.CylinderGeometry(topR, botR, h, 48, 10, true);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const t = (y + h * 0.5) / h;
+          const ang = Math.atan2(z, x);
+          const rMod = 1 + Math.sin(ang * waveFreq + t * 1.5) * waveAmp * Math.pow(t, 1.2);
+          pos.setXYZ(i, x * rMod, y, z * rMod);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      const outerCone = new THREE.Mesh(createSmoothCone(1.26, 0.22, 1.45, 0.035, 8), blushWrapMat);
+      outerCone.position.set(0, 0.48, 0);
+      wrapGroup.add(outerCone);
+
+      const innerCone = new THREE.Mesh(createSmoothCone(1.16, 0.2, 1.38, 0.025, 10), creamWrapMat);
+      innerCone.position.set(0, 0.53, 0);
+      wrapGroup.add(innerCone);
+
+      const lowerCone = new THREE.Mesh(createSmoothCone(0.23, 0.42, 0.78, 0.02, 6), creamWrapMat);
+      lowerCone.position.set(0, -0.56, 0);
+      wrapGroup.add(lowerCone);
+
+      const pinkRibbonMat = new THREE.MeshStandardMaterial({ color: '#cf6d90', roughness: 0.38, side: THREE.DoubleSide });
+      const lilacRibbonMat = new THREE.MeshStandardMaterial({ color: '#b794e2', roughness: 0.4, side: THREE.DoubleSide });
+
+      const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.235, 0.12, 32, 1, true), pinkRibbonMat);
+      waistBand.position.y = -0.18;
+      wrapGroup.add(waistBand);
+
+      const bow = new THREE.Group();
+      bow.position.set(0, -0.18, 0.24);
+      const loopGeo = new THREE.TorusGeometry(0.15, 0.038, 10, 24);
+      loopGeo.scale(1.3, 0.68, 0.55);
+
+      [-1, 1].forEach(side => {
+        const loopMesh = new THREE.Mesh(loopGeo, pinkRibbonMat);
+        loopMesh.position.set(side * 0.17, 0.01, 0.02);
+        loopMesh.rotation.set(0.08, side * -0.18, side * -0.22);
+        bow.add(loopMesh);
+      });
+
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), lilacRibbonMat);
+      knot.scale.set(1.1, 0.95, 0.8);
+      knot.position.set(0, 0.01, 0.04);
+      bow.add(knot);
+
+      const tailGeo = new THREE.PlaneGeometry(0.075, 0.55, 2, 8);
+      const tPos = tailGeo.attributes.position;
+      for (let i = 0; i < tPos.count; i++) {
+        const ty = tPos.getY(i), norm = (0.275 - ty) / 0.55;
+        tPos.setZ(i, Math.sin(norm * Math.PI) * 0.025);
+      }
+      tailGeo.computeVertexNormals();
+
+      const leftTail = new THREE.Mesh(tailGeo, pinkRibbonMat);
+      leftTail.position.set(-0.08, -0.28, 0.02);
+      leftTail.rotation.z = 0.2;
+      bow.add(leftTail);
+
+      const rightTail = new THREE.Mesh(tailGeo, lilacRibbonMat);
+      rightTail.position.set(0.08, -0.28, 0.01);
+      rightTail.rotation.z = -0.2;
+      bow.add(rightTail);
+
+      wrapGroup.add(bow);
+      bouquet.add(wrapGroup);
+
+      const furWhiteMat = new THREE.MeshStandardMaterial({ color: '#fffaf7', roughness: 0.65 });
+      const furPinkMat = new THREE.MeshStandardMaterial({ color: '#f7c6d7', roughness: 0.65 });
+      const furLavenderMat = new THREE.MeshStandardMaterial({ color: '#dfd0f5', roughness: 0.65 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: '#1e1824', roughness: 0.25 });
+      const noseMat = new THREE.MeshStandardMaterial({ color: '#eb7a9d', roughness: 0.4 });
+
+      function createCuteCat() {
+        const cat = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), furWhiteMat);
+        body.scale.set(0.95, 1.15, 0.9);
+        body.position.set(0, 0.3, 0);
+        cat.add(body);
+
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), furPinkMat);
+        chest.scale.set(0.9, 1.0, 0.6);
+        chest.position.set(0, 0.28, 0.2);
+        cat.add(chest);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), furWhiteMat);
+        head.scale.set(1.12, 0.96, 1.0);
+        head.position.set(0, 0.72, 0.04);
+        cat.add(head);
+
+        const earGeo = new THREE.ConeGeometry(0.095, 0.2, 4);
+        const innerEarGeo = new THREE.ConeGeometry(0.055, 0.13, 4);
+
+        [-1, 1].forEach(side => {
+          const ear = new THREE.Mesh(earGeo, furWhiteMat);
+          ear.position.set(side * 0.15, 0.96, 0.03);
+          ear.rotation.z = side * -0.28;
+          ear.rotation.y = Math.PI * 0.25;
+          cat.add(ear);
+
+          const inEar = new THREE.Mesh(innerEarGeo, furPinkMat);
+          inEar.position.set(side * 0.145, 0.94, 0.06);
+          inEar.rotation.z = side * -0.28;
+          inEar.rotation.y = Math.PI * 0.25;
+          cat.add(inEar);
+
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), eyeMat);
+          eye.position.set(side * 0.085, 0.74, 0.25);
+          cat.add(eye);
+        });
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), noseMat);
+        nose.scale.set(1.2, 0.8, 0.8);
+        nose.position.set(0, 0.69, 0.27);
+        cat.add(nose);
+
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.12, -0.23),
+          new THREE.Vector3(0.16, 0.22, -0.38),
+          new THREE.Vector3(0.24, 0.44, -0.32),
+          new THREE.Vector3(0.18, 0.56, -0.22)
+        ]);
+        cat.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 16, 0.036, 8, false), furPinkMat));
+        return cat;
+      }
+
+      function createCuteBunny() {
+        const bunny = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 16), furWhiteMat);
+        body.scale.set(0.95, 1.12, 0.92);
+        body.position.set(0, 0.28, 0);
+        bunny.add(body);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 18), furWhiteMat);
+        head.scale.set(1.06, 0.98, 1.0);
+        head.position.set(0, 0.68, 0.04);
+        bunny.add(head);
+
+        const earGeo = new THREE.CylinderGeometry(0.048, 0.056, 0.34, 12);
+        const earTipGeo = new THREE.SphereGeometry(0.048, 12, 12);
+        const innerEarGeo = new THREE.CylinderGeometry(0.024, 0.03, 0.26, 10);
+
+        [-1, 1].forEach(side => {
+          const earGroup = new THREE.Group();
+          earGroup.position.set(side * 0.1, 0.94, 0.01);
+          earGroup.rotation.z = side * -0.18;
+          earGroup.rotation.x = 0.12;
+
+          const ear = new THREE.Mesh(earGeo, furWhiteMat);
+          ear.position.y = 0.12;
+          earGroup.add(ear);
+
+          const tip = new THREE.Mesh(earTipGeo, furWhiteMat);
+          tip.position.y = 0.29;
+          earGroup.add(tip);
+
+          const inEar = new THREE.Mesh(innerEarGeo, furLavenderMat);
+          inEar.position.set(0, 0.12, 0.025);
+          earGroup.add(inEar);
+
+          bunny.add(earGroup);
+
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.027, 10, 10), eyeMat);
+          eye.position.set(side * 0.08, 0.7, 0.24);
+          bunny.add(eye);
+        });
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), noseMat);
+        nose.position.set(0, 0.65, 0.26);
+        bunny.add(nose);
+
+        const puffTail = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), furLavenderMat);
+        puffTail.position.set(0, 0.16, -0.25);
+        bunny.add(puffTail);
+        return bunny;
+      }
+
+      const catMesh = createCuteCat();
+      catMesh.scale.setScalar(0.95);
+      catMesh.position.set(-1.35, -0.78, 0.65);
+      catMesh.rotation.y = 0.42;
+      mainStage.add(catMesh);
+
+      const bunnyMesh = createCuteBunny();
+      bunnyMesh.scale.setScalar(0.95);
+      bunnyMesh.position.set(1.35, -0.78, 0.65);
+      bunnyMesh.rotation.y = -0.42;
+      mainStage.add(bunnyMesh);
+
+      const clock = new THREE.Clock();
+      f
